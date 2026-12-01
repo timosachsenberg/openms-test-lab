@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        homebrew_arrow: [false, true]
+        homebrew_arrow: [false]
     env:
       HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
@@ -42,32 +42,38 @@ jobs:
           url=$(python3 -c "import json; print(json.load(open('nightly.json'))['url'])")
           python3 -m pip install --quiet "pyopenms @ $url"
           python3 -c "import pyopenms, os; print(pyopenms.__version__, os.path.dirname(pyopenms.__file__))"
-      - name: Initialize S3 in a child process
+      - name: Initialize S3 in a child process, by trigger
         run: |
           python3 - <<'PY'
-          import collections, os, re, subprocess, sys
-          code = ("import pyopenms as oms\n"
+          import os, socket, subprocess, sys
+          code = ("import sys\nimport pyopenms as oms\n"
                   "try:\n"
-                  "    oms.MzMLFile().load('s3://', oms.MSExperiment())\n"
+                  "    oms.MzMLFile().load(sys.argv[1], oms.MSExperiment())\n"
                   "except Exception as error:\n"
-                  "    print('EXCEPTION:', error, flush=True)\n"
+                  "    print('EXCEPTION:', str(error)[:150], flush=True)\n"
                   "print('REACHED END', flush=True)\n")
-          env = dict(os.environ, DYLD_PRINT_LIBRARIES="1", AWS_EC2_METADATA_DISABLED="true")
-          result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
-          dyld = [l for l in result.stderr.splitlines() if l.startswith("dyld")]
-          other = [l for l in result.stderr.splitlines() if not l.startswith("dyld")]
-          print(f"exit code: {result.returncode}")
-          print("stdout:", result.stdout.strip())
-          print("stderr (without dyld lines):", *other[-15:], sep="\n  ")
-          interesting = re.compile(r"arrow|parquet|aws|s2n|ssl|crypto|curl|absl|protobuf|c\+\+")
-          paths = [l.split()[-1] for l in dyld if interesting.search(l)]
-          print(f"\n{len(paths)} loaded Arrow/AWS/TLS/abseil/C++ images:", *paths, sep="\n  ")
-          by_name = collections.defaultdict(set)
-          for p in paths:
-              by_name[re.sub(r"\.[0-9.]*dylib$", "", os.path.basename(p))].add(p)
-          dup = {k: v for k, v in by_name.items() if len(v) > 1}
-          print("\nloaded from more than one path:", *(f"{k}: {sorted(v)}" for k, v in dup.items()), sep="\n  ") if dup \
-              else print("\nno library loaded from more than one path")
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
-              s.write(f"### exit code {result.returncode}; duplicates: {sorted(dup) or 'none'}\n```\n{result.stdout}\n" + "\n".join(other[-10:]) + "\n```\n")
+          s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()  # nothing listens
+          test_uri = f"s3://bucket/run.mzML?endpoint_override=127.0.0.1:{port}&scheme=https&region=us-east-1"
+          creds = {"AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
+          no_proxy = {"NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
+          imds = {"AWS_EC2_METADATA_DISABLED": "true"}
+          cases = [
+              ("s3://, nothing set", "s3://", {}),
+              ("s3://, IMDS disabled", "s3://", imds),
+              ("s3://, dummy credentials", "s3://", creds),
+              ("s3://, NO_PROXY", "s3://", no_proxy),
+              ("s3://, credentials + NO_PROXY + IMDS disabled (as the test)", "s3://", {**creds, **no_proxy, **imds}),
+              ("test URI, nothing set", test_uri, {}),
+              ("test URI, as the test", test_uri, {**creds, **no_proxy, **imds}),
+          ]
+          base = {k: v for k, v in os.environ.items() if not k.startswith("AWS_") and k.lower() != "no_proxy"}
+          lines = []
+          for name, uri, extra in cases:
+              r = subprocess.run([sys.executable, "-c", code, uri], env={**base, **extra},
+                                 capture_output=True, text=True, timeout=300)
+              tail = [l for l in (r.stdout + r.stderr).splitlines() if l.strip() and "memory status" not in l and "memoryleaks" not in l][-2:]
+              lines.append(f"{'ABORT' if r.returncode else 'ok   '} exit {r.returncode:>3}  {name}: {' | '.join(tail)}")
+          print("\n".join(lines))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("```\n" + "\n".join(lines) + "\n```\n")
           PY
