@@ -1,0 +1,73 @@
+name: pyOpenMS wheel S3 abort on macOS
+run-name: pyOpenMS wheel S3 abort on macOS (OpenMS/OpenMS#11033)
+
+# The macOS pyOpenMS wheel aborts when S3 is initialized ("mutex lock failed: Invalid argument"),
+# while Homebrew's apache-arrow alone works (homebrew-arrow-s3-repro.yml). Does the nightly wheel
+# abort on a clean runner, and with Homebrew's apache-arrow installed next to it (as on the wheel
+# build runner)? Lists where the Arrow/AWS/TLS libraries were loaded from. See OpenMS/OpenMS#11033.
+on:
+  push:
+    branches: [homebrew-arrow-s3-repro]
+    paths: ['.github/workflows/homebrew-arrow-s3-wheel.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    name: nightly wheel, Homebrew apache-arrow ${{ matrix.homebrew_arrow && 'installed' || 'not installed' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        homebrew_arrow: [false, true]
+    env:
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Homebrew's apache-arrow
+        if: matrix.homebrew_arrow
+        run: |
+          brew update
+          brew install apache-arrow
+          brew list --versions apache-arrow aws-sdk-cpp aws-crt-cpp
+      - name: Install the nightly pyOpenMS wheel
+        run: |
+          python3 scripts/resolve_nightly.py wheel | tee nightly.json
+          url=$(python3 -c "import json; print(json.load(open('nightly.json'))['url'])")
+          python3 -m pip install --quiet "pyopenms @ $url"
+          python3 -c "import pyopenms, os; print(pyopenms.__version__, os.path.dirname(pyopenms.__file__))"
+      - name: Initialize S3 in a child process
+        run: |
+          python3 - <<'PY'
+          import collections, os, re, subprocess, sys
+          code = ("import pyopenms as oms\n"
+                  "try:\n"
+                  "    oms.MzMLFile().load('s3://', oms.MSExperiment())\n"
+                  "except Exception as error:\n"
+                  "    print('EXCEPTION:', error, flush=True)\n"
+                  "print('REACHED END', flush=True)\n")
+          env = dict(os.environ, DYLD_PRINT_LIBRARIES="1", AWS_EC2_METADATA_DISABLED="true")
+          result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+          dyld = [l for l in result.stderr.splitlines() if l.startswith("dyld")]
+          other = [l for l in result.stderr.splitlines() if not l.startswith("dyld")]
+          print(f"exit code: {result.returncode}")
+          print("stdout:", result.stdout.strip())
+          print("stderr (without dyld lines):", *other[-15:], sep="\n  ")
+          interesting = re.compile(r"arrow|parquet|aws|s2n|ssl|crypto|curl|absl|protobuf|c\+\+")
+          paths = [l.split()[-1] for l in dyld if interesting.search(l)]
+          print(f"\n{len(paths)} loaded Arrow/AWS/TLS/abseil/C++ images:", *paths, sep="\n  ")
+          by_name = collections.defaultdict(set)
+          for p in paths:
+              by_name[re.sub(r"\.[0-9.]*dylib$", "", os.path.basename(p))].add(p)
+          dup = {k: v for k, v in by_name.items() if len(v) > 1}
+          print("\nloaded from more than one path:", *(f"{k}: {sorted(v)}" for k, v in dup.items()), sep="\n  ") if dup \
+              else print("\nno library loaded from more than one path")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"### exit code {result.returncode}; duplicates: {sorted(dup) or 'none'}\n```\n{result.stdout}\n" + "\n".join(other[-10:]) + "\n```\n")
+          PY
