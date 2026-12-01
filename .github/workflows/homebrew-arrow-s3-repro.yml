@@ -1,0 +1,75 @@
+name: Homebrew apache-arrow S3 repro
+run-name: Homebrew apache-arrow S3 repro (OpenMS/OpenMS#11033)
+
+# Does Homebrew's apache-arrow bottle abort in Arrow's S3 filesystem with the current aws-sdk-cpp
+# ("mutex lock failed: Invalid argument"), and does a rebuild of apache-arrow against it (what a
+# revision bump does) fix that? See OpenMS/OpenMS#11033.
+on:
+  push:
+    branches: [homebrew-arrow-s3-repro]
+    paths: ['.github/workflows/homebrew-arrow-s3-repro.yml', 'homebrew-arrow-s3/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bottle:
+    name: Current bottles
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install apache-arrow (bottles)
+        run: |
+          brew update
+          brew install apache-arrow
+      - name: brew config and brew doctor
+        run: |
+          mkdir -p out
+          brew config | tee out/brew-config.txt
+          brew doctor 2>&1 | tee out/brew-doctor.txt || true
+      - name: Reproduce
+        run: homebrew-arrow-s3/run-repro.sh out
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Current bottles: $(cat out/result.txt 2>/dev/null)"
+            echo '```'; cat out/versions.txt out/repro.txt 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bottle
+          path: out/
+
+  from-source:
+    name: apache-arrow built from source
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install apache-arrow, then rebuild it from source against the current aws-sdk-cpp
+        run: |
+          brew update
+          brew install apache-arrow
+          brew reinstall --build-from-source apache-arrow
+      - name: Reproduce
+        run: homebrew-arrow-s3/run-repro.sh out
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### apache-arrow built from source: $(cat out/result.txt 2>/dev/null)"
+            echo '```'; cat out/versions.txt out/repro.txt 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: from-source
+          path: out/
