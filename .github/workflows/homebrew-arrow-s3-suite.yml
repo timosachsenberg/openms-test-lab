@@ -1,0 +1,52 @@
+name: pyOpenMS wheel S3 test in the test suite on macOS
+run-name: pyOpenMS wheel S3 test in the test suite on macOS (OpenMS/OpenMS#11033)
+
+# The nightly macOS wheel initializes S3 fine in a fresh process (homebrew-arrow-s3-wheel.yml), but
+# in the wheel CI the S3 test of OpenMS/OpenMS#11026 aborts ("mutex lock failed: Invalid argument").
+# Runs that test against the nightly wheel alone and inside the whole pyOpenMS test suite, as
+# cibuildwheel does. See OpenMS/OpenMS#11033.
+on:
+  push:
+    branches: [homebrew-arrow-s3-repro]
+    paths: ['.github/workflows/homebrew-arrow-s3-suite.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: S3 test ${{ matrix.scope }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [alone, in the full suite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenMS/OpenMS
+          ref: fix/curl-ca-bundle-fallback
+          path: openms
+          sparse-checkout: src/pyOpenMS/tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the nightly pyOpenMS wheel and the test dependencies
+        run: |
+          python3 scripts/resolve_nightly.py wheel | tee nightly.json
+          url=$(python3 -c "import json; print(json.load(open('nightly.json'))['url'])")
+          python3 -m pip install --quiet "pyopenms @ $url" pytest "pandas>=3" pyarrow "matplotlib>=3.5"
+      - name: Run the S3 test ${{ matrix.scope }}
+        run: |
+          cd openms
+          if [ "${{ matrix.scope }}" = alone ]; then
+            target=src/pyOpenMS/tests/unittests/test_https_ca_certificates.py
+          else
+            target=src/pyOpenMS/tests
+          fi
+          python3 -m pytest "$target" --import-mode=importlib -p no:cacheprovider -q -rfEs 2>&1 | tee ../pytest.txt || true
+          echo "----- S3/HTTPS CA tests:"
+          grep -E "test_https_ca_certificates|passed|failed|Fatal|Aborted|mutex" ../pytest.txt | tail -20
