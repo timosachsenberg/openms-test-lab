@@ -8,7 +8,7 @@ run-name: pyOpenMS wheel S3 abort on macOS (OpenMS/OpenMS#11033)
 on:
   push:
     branches: [homebrew-arrow-s3-repro]
-    paths: ['.github/workflows/homebrew-arrow-s3-wheel.yml']
+    paths: ['.github/workflows/homebrew-arrow-s3-wheel.yml', 's3-pytest-env/**']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.11', '3.12']
+        python: ['3.11']
         homebrew_arrow: [false]
     env:
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -95,3 +95,8 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("```\n" + "\n".join(lines) + "\n```\n")
           PY
+      - name: The same from inside pytest
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -c "import json, os; json.dump(dict(os.environ), open('plain-env.json', 'w'))"
+          PLAIN_ENV_JSON="$PWD/plain-env.json" python3 -m pytest s3-pytest-env/test_s3_env.py -s -q -p no:cacheprovider 2>&1 | grep -v -E '^(\s*$|=+)' | head -40
