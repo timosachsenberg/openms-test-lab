@@ -11,8 +11,9 @@ systems such as bigbio/quantms run OpenMS from them. This script checks one imag
                 and OpenMSInfo exit 0
   2. installed  scripts/installed-checks.py inside a throwaway container of the image: every
                 tool (C1), the engines (C2), the upstream TOPP tests (C3), bundled libraries
-                (F6), the Thermo reader (C5) and OpenMP (C9). For that the container gets git,
-                and cmake for the tests' check steps (cmake -P; the image has python3), and
+                (F6), the Thermo reader (C5) and OpenMP (C9). For that the container gets
+                python3 (images built since OpenMS/OpenMS#10844 have none), git, cmake for the
+                tests' check steps (cmake -P), and
                 share/OpenMS/THIRDPARTY/<engine> links to /opt/OpenMS/thirdparty/<engine>,
                 where the lab looks for the engines; the image has them on its PATH
   3. options    the build options C3 reads from the image are the installers' (--expect):
@@ -59,8 +60,8 @@ INSTALLED = r"""
 set -u
 export DEBIAN_FRONTEND=noninteractive
 cd /lab
-{ apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake; } > reports/container-apt.log 2>&1 \
-  || { echo "installing git and cmake failed" >&2; exit 90; }
+{ apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates cmake; } > reports/container-apt.log 2>&1 \
+  || { echo "installing python3, git and cmake failed" >&2; exit 90; }
 share=/opt/OpenMS/share/OpenMS
 for engine in /opt/OpenMS/thirdparty/*/; do
   engine=${engine%/}

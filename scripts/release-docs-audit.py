@@ -56,7 +56,8 @@ GUI_PAGES = {"TOPPView", "TOPPAS", "INIFileEditor", "SwathWizard", "FLASHDeconvW
 # must announce them like removed tools (DOC-TOOL-CHANGELOG), but documentation may name them, e.g.
 # to say where they went (DOC-STALE-TOOLS skips them).
 MOVED_TOOLS = {"ExecutePipeline": "OpenMS-TOPP-GUI (OpenMS/OpenMS#10844)",
-               "ImageCreator": "OpenMS-TOPP-GUI (OpenMS/OpenMS#10844)"}
+               "ImageCreator": "OpenMS-TOPP-GUI (OpenMS/OpenMS#10844)",
+               "MetaProSIP": "OpenMS-MetaProSIP (OpenMS/OpenMS#11036)"}
 
 
 def git(repo, *args):

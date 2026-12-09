@@ -129,9 +129,9 @@ def pin_installers(folder):
         raise Unpinnable(f"cannot list {url}: {error}")
     pinned = {}
     for platform, suffix in INSTALLERS.items():
-        matches = sorted(name for name in names if name.endswith(suffix))
+        matches = resolve_nightly.core_installers(names, suffix)
         if len(matches) != 1:
-            raise Unpinnable(f"A1: {url} holds {len(matches)} files ending {suffix}, not exactly one: {matches}")
+            raise Unpinnable(f"A1: {url} holds {len(matches)} OpenMS installers ending {suffix}, not exactly one: {matches}")
         pinned[platform] = url + urllib.parse.quote(matches[0])
     return pinned
 
