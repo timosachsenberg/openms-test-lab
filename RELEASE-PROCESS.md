@@ -184,8 +184,9 @@ installs the OpenMS installers from `OpenMSInstaller/release/X.Y.Z/`, so it star
 3. **Maintainer:** tag the tested commit, `git tag -a vX.Y.Z <commit> -m "OpenMS-TOPP-GUI X.Y.Z"`,
    and push the tag with your own credentials. It starts OpenMS-TOPP-GUI's `release.yml`.
 4. Check that its GitHub release lists the `.exe`, `.pkg` and both `.deb`, and that
-   `OpenMSInstaller/release/X.Y.Z/` lists the same `OpenMS-GUI-*` files next to OpenMS's. H1 is done
-   on these add-ons, installed on top of the OpenMS installers.
+   `OpenMSInstaller/release/X.Y.Z/` lists the same `OpenMS-GUI-*` files next to OpenMS's, each with
+   its `.json` record (its sha256 and the OpenMS installer it was built against). H1 is done on
+   these add-ons, installed on top of the OpenMS installers.
 5. Its `update_version_numbers.yml` opens a PR that sets X.(Y+1).0 on `develop`: merge it once
    OpenMS `develop` is at X.(Y+1).0 as well (the GUI refuses an OpenMS of another version).
 
@@ -341,7 +342,7 @@ As of 2026-09-30:
 | readthedocs and the version switcher are manual | E10 and A3 fail until [step 7](#7-documentation) is done. The `pyopenms` project stopped building in April 2026 | readthedocs admin, `switcher.json` |
 | Patch releases have no packages before the tag | Problems show up only after the tag | [Patch releases](#patch-releases) |
 | Bioconda is outside Claude's GitHub access | Upstream PRs are opened by a person | [Step 8](#8-bioconda) |
-| The labs do not test the GUI add-on | Since OpenMS/OpenMS#10844 TOPPView, TOPPAS and INIFileEditor come from the OpenMS-TOPP-GUI installers, and no lab installs them: H1 is done by hand and C8 is *not applicable* to the OpenMS package. OpenMS-TOPP-GUI builds nightly installers only when its repository variable `GUI_NIGHTLY_INSTALLERS` is `true` (as of 2026-11-09 it is not: the archive has no `OpenMS-GUI-*` files); a lab can install them on top of the OpenMS nightly once they are published | OpenMS-TOPP-GUI `nightly.yml`, the labs |
+| The labs do not test the GUI add-on | Since OpenMS/OpenMS#10844 TOPPView, TOPPAS and INIFileEditor come from the OpenMS-TOPP-GUI installers, and no lab installs them: H1 is done by hand and C8 is *not applicable* to the OpenMS package. OpenMS-TOPP-GUI has published nightly add-ons since 2026-11-11 (`OpenMS-GUI-<version>-pre-nightly-*` with a `.json` record each, in the OpenMS nightly's archive folder); a lab could install them on top of the OpenMS nightly | OpenMS-TOPP-GUI `nightly.yml`, the labs |
 
 **Open for 3.6.0 on 2026-09-30** (details in the release report of lab PR #5):
 - G10: the signed Windows installer, in both places;

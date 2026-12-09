@@ -118,7 +118,7 @@ and do not; **Human** checks need a person with a desktop.
 
 | ID | Check | How | Pass | Level |
 | --- | --- | --- | --- | --- |
-| A1 | The artifact set is complete | List the nightly index and archive folder (`resolve_nightly.py` prints both locations) | For one date: wheels for `manylinux` x86_64 and aarch64, `macosx` arm64 and `win_amd64`; installers `Win64.exe`, `macOS-Silicon.pkg`, `Linux-x86_64.deb` and `Linux-aarch64.deb`, exactly one each | Blocking |
+| A1 | The artifact set is complete | List the nightly index and archive folder (`resolve_nightly.py` prints both locations) | For one date: wheels for `manylinux` x86_64 and aarch64, `macosx` arm64 and `win_amd64`; installers `Win64.exe`, `macOS-Silicon.pkg`, `Linux-x86_64.deb` and `Linux-aarch64.deb`, exactly one OpenMS installer (`OpenMS-<version>-…`) each; the folder also holds the OpenMS-GUI add-on (`OpenMS-GUI-<version>-…`, nightly since 2026-11-11) and the SDK, which A1 does not count | Blocking |
 | A2 | All artifacts come from one revision | Wheel: `python -c "import pyopenms; print(pyopenms.VersionInfo.getRevision())"`. Installer: the `Revision:` line of `FileInfo --help` | One revision for everything under test | Blocking |
 | A3 | The version agrees everywhere | `scripts/release-docs-audit.py` → `VERSION-STRINGS` | `CMakeLists.txt`, `pyproject.toml`, `vcpkg.json`, both Sphinx `conf.py` and the CHANGELOG heading carry the release version; the docs version switcher lists it | Blocking at release, advisory on a nightly |
 

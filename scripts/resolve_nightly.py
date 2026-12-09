@@ -101,6 +101,16 @@ def wheel():
             "url": f"{url}#sha256={digest}", "index": WHEEL_INDEX}
 
 
+def core_installers(names, suffix):
+    """The OpenMS installers among `names` that end in `suffix`.
+
+    An archive folder also holds the GUI add-on of OpenMS-TOPP-GUI (OpenMS-GUI-<version>-..., with
+    the same suffixes, nightly since 2026-11-11) and the developer SDK; the OpenMS installer is
+    OpenMS-<version>-...
+    """
+    return sorted({name for name in names if re.match(r"OpenMS-\d", name) and name.endswith(suffix)})
+
+
 def desktop_suffix():
     if WINDOWS:
         return "-Win64.exe"
@@ -119,8 +129,7 @@ def desktop(suffix=None):
     tried = []
     for folder in folders[:LOOKBACK]:
         listing = fetch(f"{DESKTOP_INDEX}{folder}/")
-        matches = sorted({name for name in re.findall(r'href="([^"?/]+)"', listing)
-                          if name.endswith(suffix)})
+        matches = core_installers(re.findall(r'href="([^"?/]+)"', listing), suffix)
         tried.append(folder)
         if len(matches) == 1:
             return {"kind": "desktop", "folder": folder, "file": matches[0],
