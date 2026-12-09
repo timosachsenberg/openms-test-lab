@@ -215,7 +215,7 @@ and `SKIP_RETURN_CODE`, `ENVIRONMENT` and `TIMEOUT` apply.
 | --- | --- | --- | --- | --- |
 | E1 | Every tool is in the TOPP index and has a complete page | `release-docs-audit.py` → `DOC-TOOL-INDEX`, `DOC-TOOL-PAGE` | Every registered tool listed once; its page has `@brief` and the generated `.cli`/`.html` parameter includes | Blocking for tools new in this release, advisory otherwise |
 | E2 | New and removed tools are in the CHANGELOG | `DOC-TOOL-CHANGELOG` | Added tools under *Major additions*, removed ones under *Removed* (before 3.7.0: *New tools* and *Removed tools*), with the name users knew in the previous release | Blocking |
-| E3 | Nothing refers to removed tools | `DOC-STALE-TOOLS` | No hits outside CHANGELOG history. Tools that moved to another repository (`MOVED_TOOLS`: ExecutePipeline and ImageCreator, to OpenMS-TOPP-GUI) may be named, e.g. to say where they went; E2 still requires them under *Removed* | Advisory |
+| E3 | Nothing refers to removed tools | `DOC-STALE-TOOLS` | No hits outside CHANGELOG history. Tools that moved to another repository (`MOVED_TOOLS`: ExecutePipeline and ImageCreator to OpenMS-TOPP-GUI, MetaProSIP to OpenMS-MetaProSIP) may be named, e.g. to say where they went; E2 still requires them under *Removed* | Advisory |
 | E4 | Every headline feature is documented for users | Judgement, see [below](#e4-headline-features) | Each headline feature has a user-facing page or section; pyOpenMS-exposed features also a user-guide section | Blocking |
 | E5 | New public classes are documented | `DOC-CLASS-BRIEF` | Every new public header documents its main class | Advisory |
 | E6 | Build options are documented | `DOC-CMAKE-OPTIONS` | New user-facing options documented, removed ones gone from the docs | Advisory |

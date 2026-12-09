@@ -343,6 +343,7 @@ As of 2026-09-30:
 | Patch releases have no packages before the tag | Problems show up only after the tag | [Patch releases](#patch-releases) |
 | Bioconda is outside Claude's GitHub access | Upstream PRs are opened by a person | [Step 8](#8-bioconda) |
 | The labs do not test the GUI add-on | Since OpenMS/OpenMS#10844 TOPPView, TOPPAS and INIFileEditor come from the OpenMS-TOPP-GUI installers, and no lab installs them: H1 is done by hand and C8 is *not applicable* to the OpenMS package. OpenMS-TOPP-GUI has published nightly add-ons since 2026-11-11 (`OpenMS-GUI-<version>-pre-nightly-*` with a `.json` record each, in the OpenMS nightly's archive folder); a lab could install them on top of the OpenMS nightly | OpenMS-TOPP-GUI `nightly.yml`, the labs |
+| MetaProSIP is an add-on too, and its release is not described | Since OpenMS/OpenMS#11036 (2026-12-02) MetaProSIP comes from [OpenMS-MetaProSIP](https://github.com/OpenMS/OpenMS-MetaProSIP), installed on top of OpenMS like the GUI add-on. Neither [step 5b](#5b-the-gui-add-on-openms-topp-gui) nor a lab covers it yet; E2 still requires it under *Removed* in the OpenMS CHANGELOG | OpenMS-MetaProSIP, step 5b |
 
 **Open for 3.6.0 on 2026-09-30** (details in the release report of lab PR #5):
 - G10: the signed Windows installer, in both places;
